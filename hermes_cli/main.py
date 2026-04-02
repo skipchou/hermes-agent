@@ -2870,14 +2870,28 @@ def _restore_stashed_changes(
     return True
 
 def _invalidate_update_cache():
-    """Delete the update-check cache so ``hermes --version`` doesn't
-    report a stale "commits behind" count after a successful update."""
+    """Delete cached update-check files for current + all known profiles.
+
+    ``hermes update`` updates shared code once for every profile, so any
+    per-profile ``.update_check`` cache can become stale. Clear the active
+    home plus default/profile homes to keep "commits behind" messaging
+    consistent.
+    """
     try:
-        cache_file = Path(os.getenv(
-            "HERMES_HOME", Path.home() / ".hermes"
-        )) / ".update_check"
-        if cache_file.exists():
-            cache_file.unlink()
+        default_home = Path.home() / ".hermes"
+        current_home = Path(os.getenv("HERMES_HOME", default_home)).expanduser()
+
+        homes = {default_home, current_home}
+        profiles_root = default_home / "profiles"
+        if profiles_root.is_dir():
+            for entry in profiles_root.iterdir():
+                if entry.is_dir():
+                    homes.add(entry)
+
+        for home in homes:
+            cache_file = home / ".update_check"
+            if cache_file.exists():
+                cache_file.unlink()
     except Exception:
         pass
 

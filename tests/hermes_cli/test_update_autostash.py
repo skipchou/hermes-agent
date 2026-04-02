@@ -8,6 +8,29 @@ from hermes_cli import config as hermes_config
 from hermes_cli import main as hermes_main
 
 
+def test_invalidate_update_cache_clears_default_and_named_profiles(monkeypatch, tmp_path):
+    fake_home_root = tmp_path / ".hermes"
+    default_cache = fake_home_root / ".update_check"
+    ops_cache = fake_home_root / "profiles" / "ops" / ".update_check"
+    qa_cache = fake_home_root / "profiles" / "qa" / ".update_check"
+
+    default_cache.parent.mkdir(parents=True, exist_ok=True)
+    ops_cache.parent.mkdir(parents=True, exist_ok=True)
+    qa_cache.parent.mkdir(parents=True, exist_ok=True)
+    default_cache.write_text("default")
+    ops_cache.write_text("ops")
+    qa_cache.write_text("qa")
+
+    monkeypatch.setattr(hermes_main.Path, "home", lambda: tmp_path)
+    monkeypatch.setenv("HERMES_HOME", str(fake_home_root / "profiles" / "ops"))
+
+    hermes_main._invalidate_update_cache()
+
+    assert not default_cache.exists()
+    assert not ops_cache.exists()
+    assert not qa_cache.exists()
+
+
 def test_stash_local_changes_if_needed_returns_none_when_tree_clean(monkeypatch, tmp_path):
     calls = []
 
